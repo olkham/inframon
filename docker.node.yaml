@@ -1,0 +1,23 @@
+services:
+  node-agent:
+    build:
+      context: ./services/node_agent
+    container_name: inframonitor-node-agent
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      NODE_NAME: ${NODE_NAME:-}
+      MQTT_HOST: ${MQTT_HOST:-host.docker.internal}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      MQTT_USERNAME: ${MQTT_USERNAME:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+      MQTT_TOPIC_PREFIX: ${MQTT_TOPIC_PREFIX:-inframonitor}
+      REPORT_INTERVAL: ${REPORT_INTERVAL:-10}
+      STORAGE_PATHS: ${STORAGE_PATHS:-}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host/rootfs:ro,rslave
+      - /etc/hostname:/host/hostname:ro
