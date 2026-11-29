@@ -71,6 +71,9 @@ powershell -ExecutionPolicy Bypass -File services\node_agent\windows\node-agent.
 # Install as a Scheduled Task that starts at boot as SYSTEM and restarts on failure (elevated PowerShell):
 powershell -ExecutionPolicy Bypass -File services\node_agent\windows\node-agent.ps1 -MqttHost 192.168.1.50 -Install
 
+# After installation, the node agent will run as a Scheduled Task and start automatically at boot. You can stop it by uninstalling the task as shown below. Or check the status of the task in the Task Scheduler.
+Check status with: Get-ScheduledTask -TaskName 'InfraMonitor Node Agent' | Get-ScheduledTaskInfo
+
 # Remove it (elevated PowerShell):
 powershell -ExecutionPolicy Bypass -File services\node_agent\windows\node-agent.ps1 -Uninstall
 ```
