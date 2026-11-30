@@ -1,0 +1,18 @@
+[Unit]
+Description=InfraMonitor node agent
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+Environment=PYTHONUNBUFFERED=1
+Environment=HOST_PROC=/proc
+Environment=HOST_SYS=/sys
+Environment=HOST_HOSTNAME_FILE=/etc/hostname
+EnvironmentFile=/etc/inframonitor/node-agent.env
+ExecStart=/opt/inframonitor/node-agent/.venv/bin/python -u /opt/inframonitor/node-agent/agent.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
