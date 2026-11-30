@@ -58,6 +58,25 @@ MQTT_HOST=192.168.1.50 docker compose -f docker.node.yaml -f docker.node.nvidia.
 
 AMD GPUs using the Linux `amdgpu` driver are detected automatically from `/sys/class/drm` without extra flags.
 
+### Native Linux Nodes
+
+On Linux hosts running systemd, install the node agent without Docker or the NVIDIA Container Toolkit. The dashboard and MQTT broker must be running separately and reachable from the node. Requirements: Python 3.10+, Python's `venv` and `pip` modules, and access to the Python packages in `services/node_agent/requirements.txt`.
+
+From a copy of this repository, create a systemd environment file and install the service:
+
+```bash
+cp services/node_agent/linux/node-agent.env node-agent.env
+chmod 600 node-agent.env
+# Edit node-agent.env: set MQTT_HOST to the dashboard server's address.
+sudo ./install.sh --config node-agent.env
+```
+
+Alternatively, run `sudo ./install.sh` to use the default configuration (MQTT on localhost). The service starts immediately and at boot. It runs as root, and its configuration is stored in `/etc/inframonitor/node-agent.env` with permissions restricted to root; keep any source configuration containing credentials private as well. Configuration uses systemd `EnvironmentFile` syntax, not shell syntax. Edit that file and run `sudo systemctl restart inframonitor-node-agent` to apply changes. Re-running the installer updates the agent and dependencies without overwriting existing configuration; omit `--config` on subsequent runs.
+
+Check the service with `systemctl status inframonitor-node-agent` and its logs with `journalctl -u inframonitor-node-agent`. To stop and disable it, run `sudo systemctl disable --now inframonitor-node-agent`.
+
+NVIDIA GPU metrics require a working NVIDIA driver and `nvidia-smi` on the host's standard PATH; AMD metrics use the Linux `amdgpu` sysfs interface. Native Linux storage mounts are discovered automatically; set `STORAGE_PATHS` in the configuration to select specific paths.
+
 ### Windows Nodes
 
 Run the node agent **natively** on Windows hosts, not in Docker. Docker Desktop runs containers inside a Linux VM, so a containerized agent would report the VM's metrics instead of the host's. The dashboard stack itself (`docker.dash.yaml`) runs fine under Docker Desktop.
