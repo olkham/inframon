@@ -924,7 +924,7 @@
             "type": "influxdb",
             "uid": "inframonitor-influxdb"
           },
-          "query": "import \"influxdata/influxdb/schema\"\n\nfrom(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"_measurement\"] == \"system\" and (r[\"_field\"] == \"ram_percent\" or r[\"_field\"] == \"ram_used_bytes\" or r[\"_field\"] == \"ram_available_bytes\" or r[\"_field\"] == \"ram_total_bytes\" or r[\"_field\"] == \"swap_percent\" or r[\"_field\"] == \"swap_used_bytes\" or r[\"_field\"] == \"swap_total_bytes\"))\n  |> filter(fn: (r) => r[\"node\"] =~ /^(${node:regex})$/)\n  |> last()\n  |> drop(columns: [\"_start\", \"_stop\"])\n  |> schema.fieldsAsCols()\n  |> group()",
+          "query": "import \"influxdata/influxdb/schema\"\n\nfrom(bucket: \"metrics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"_measurement\"] == \"system\" and (r[\"_field\"] == \"ram_percent\" or r[\"_field\"] == \"ram_used_bytes\" or r[\"_field\"] == \"ram_available_bytes\" or r[\"_field\"] == \"ram_total_bytes\" or r[\"_field\"] == \"swap_percent\" or r[\"_field\"] == \"swap_used_bytes\" or r[\"_field\"] == \"swap_total_bytes\"))\n  |> filter(fn: (r) => r[\"node\"] =~ /^(${node:regex})$/)\n  |> last()\n  |> drop(columns: [\"_start\", \"_stop\"])\n  |> schema.fieldsAsCols()\n  |> sort(columns: [\"_time\"])\n  |> tail(n: 1)\n  |> group()",
           "refId": "A"
         }
       ],

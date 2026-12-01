@@ -102,6 +102,14 @@ class TestConfigs(unittest.TestCase):
             self.assertTrue(tables, f"Expected at least one table panel in {filename}")
             for table_panel in tables:
                 self.assertTrue(table_panel["options"]["footer"]["show"], f"Expected footer total in {filename}")
+                # Per-field last() values can have different timestamps; keep only each series' newest pivoted row.
+                # tail() is used instead of last(column: "_time"), which turns nulls into zeros.
+                query = table_panel["targets"][0]["query"]
+                self.assertIn(
+                    'schema.fieldsAsCols()\n  |> sort(columns: ["_time"])\n  |> tail(n: 1)\n  |> group()',
+                    query,
+                    f"{filename}: expected one latest row per series",
+                )
                 renamed = table_panel["transformations"][0]["options"]["renameByName"]
                 overrides = table_panel["fieldConfig"]["overrides"]
 
