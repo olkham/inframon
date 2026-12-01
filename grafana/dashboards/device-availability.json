@@ -1,0 +1,234 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "GitHub-style availability matrix: one row per device, fixed number of time-bucket columns that scale with the selected time range.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "inframonitor"
+      ],
+      "title": "InfraMonitor Dashboards",
+      "type": "dashboards"
+    }
+  ],
+  "panels": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "inframonitor-influxdb"
+      },
+      "description": "Each row is a device and each column is an equal slice of the selected time range (fixed column count, set by the Columns variable; minimum 30s per slice). Green = the device reported at least once in that slice, red = it was not seen. Devices that reported before the selected range but not during it show as fully red.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "index": 0,
+                  "text": "Not seen"
+                },
+                "1": {
+                  "index": 1,
+                  "text": "Seen"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "interval": "30s",
+      "options": {
+        "calculate": false,
+        "cellGap": 3,
+        "cellValues": {},
+        "color": {
+          "exponent": 0.5,
+          "fill": "green",
+          "max": 1,
+          "min": 0,
+          "mode": "scheme",
+          "reverse": true,
+          "scale": "exponential",
+          "scheme": "RdYlGn",
+          "steps": 2
+        },
+        "exemplars": {
+          "color": "rgba(255,0,255,0.7)"
+        },
+        "filterValues": {
+          "le": -1
+        },
+        "legend": {
+          "show": false
+        },
+        "rowsFrame": {
+          "layout": "auto"
+        },
+        "showValue": "never",
+        "tooltip": {
+          "mode": "single",
+          "showColorScale": false,
+          "yHistogram": false
+        },
+        "yAxis": {
+          "axisPlacement": "left",
+          "reverse": true
+        }
+      },
+      "pluginVersion": "11.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "inframonitor-influxdb"
+          },
+          "query": "columns = ${columns}\nrangeStart = time(v: v.timeRangeStart)\nrangeStop = time(v: v.timeRangeStop)\nspanNs = int(v: rangeStop) - int(v: rangeStart)\nrawEveryNs = (spanNs + columns - 1) / columns\neveryNs = if rawEveryNs < 30000000000 then 30000000000 else rawEveryNs\noffsetNs = int(v: rangeStart) % everyNs\n\nseen = from(bucket: \"metrics\")\n  |> range(start: rangeStart, stop: rangeStop)\n  |> filter(fn: (r) => r[\"_measurement\"] == \"system\" and r[\"_field\"] == \"cpu_percent\")\n  |> filter(fn: (r) => r[\"node\"] =~ /^(${node:regex})$/)\n  |> keep(columns: [\"_start\", \"_stop\", \"_time\", \"node\"])\n  |> map(fn: (r) => ({r with _value: 1}))\n\nknown = from(bucket: \"metrics\")\n  |> range(start: 0, stop: rangeStop)\n  |> filter(fn: (r) => r[\"_measurement\"] == \"system\" and r[\"_field\"] == \"cpu_percent\")\n  |> filter(fn: (r) => r[\"node\"] =~ /^(${node:regex})$/)\n  |> last()\n  |> map(fn: (r) => ({r with _time: rangeStart}))\n  |> range(start: rangeStart, stop: rangeStop)\n  |> keep(columns: [\"_start\", \"_stop\", \"_time\", \"node\"])\n  |> map(fn: (r) => ({r with _value: 0}))\n\nunion(tables: [seen, known])\n  |> group(columns: [\"_start\", \"_stop\", \"node\"])\n  |> aggregateWindow(every: duration(v: everyNs), offset: duration(v: offsetNs), fn: sum, createEmpty: true, timeSrc: \"_stop\")\n  |> map(fn: (r) => ({_time: r._time, node: r.node, _value: if exists r._value and r._value > 0 then 1 else 0}))\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"node\"], valueColumn: \"_value\")\n  |> sort(columns: [\"_time\"])\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Device Availability Matrix",
+      "type": "heatmap"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "inframonitor",
+    "availability"
+  ],
+  "templating": {
+    "list": [
+      {
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "influxdb",
+          "uid": "inframonitor-influxdb"
+        },
+        "definition": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"metrics\", tag: \"node\")",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Node",
+        "multi": true,
+        "name": "node",
+        "options": [],
+        "query": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"metrics\", tag: \"node\")",
+        "refresh": 2,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "selected": true,
+          "text": "56",
+          "value": "56"
+        },
+        "description": "Number of time-bucket columns; bucket width = selected time range / columns.",
+        "hide": 0,
+        "includeAll": false,
+        "label": "Columns",
+        "multi": false,
+        "name": "columns",
+        "options": [
+          {
+            "selected": false,
+            "text": "28",
+            "value": "28"
+          },
+          {
+            "selected": true,
+            "text": "56",
+            "value": "56"
+          },
+          {
+            "selected": false,
+            "text": "84",
+            "value": "84"
+          },
+          {
+            "selected": false,
+            "text": "112",
+            "value": "112"
+          },
+          {
+            "selected": false,
+            "text": "168",
+            "value": "168"
+          }
+        ],
+        "query": "28,56,84,112,168",
+        "skipUrlSync": false,
+        "type": "custom"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "10s",
+      "30s",
+      "1m",
+      "5m",
+      "15m"
+    ]
+  },
+  "timezone": "browser",
+  "title": "InfraMonitor — Device Availability",
+  "uid": "inframonitor-availability",
+  "version": 1,
+  "weekStart": ""
+}

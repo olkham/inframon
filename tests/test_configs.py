@@ -53,6 +53,7 @@ class TestConfigs(unittest.TestCase):
             "ram-details.json",
             "storage-details.json",
             "compute-details.json",
+            "device-availability.json",
         }
         actual_files = {p.name for p in DASHBOARDS_DIR.glob("*.json")}
         self.assertEqual(actual_files, expected_files)
@@ -186,6 +187,29 @@ class TestConfigs(unittest.TestCase):
                 ),
                 f"{filename} panel {panel_id}: old regex override still present",
             )
+
+    def test_device_availability_matrix(self) -> None:
+        dashboard = json.loads((DASHBOARDS_DIR / "device-availability.json").read_text(encoding="utf-8"))
+        variables = {v["name"]: v for v in dashboard["templating"]["list"]}
+        self.assertIn("node", variables)
+        self.assertEqual(variables["columns"]["current"]["value"], "56")
+
+        panel = next(p for p in dashboard["panels"] if p["type"] == "heatmap")
+        options = panel["options"]
+        self.assertFalse(options["calculate"])
+        # RdYlGn is defined with invert "always" in Grafana; reverse keeps 0 = red, 1 = green.
+        self.assertEqual(options["color"]["scheme"], "RdYlGn")
+        self.assertTrue(options["color"]["reverse"])
+        self.assertEqual((options["color"]["min"], options["color"]["max"]), (0, 1))
+        # The default filter hides zero-valued cells, which would hide "not seen" squares.
+        self.assertLess(options["filterValues"]["le"], 0)
+
+        query = panel["targets"][0]["query"]
+        self.assertIn("columns = ${columns}", query)
+        self.assertIn("${node:regex}", query)
+        self.assertIn("30000000000", query)
+        self.assertIn("createEmpty: true", query)
+        self.assertIn('timeSrc: "_stop"', query)
 
 
 if __name__ == "__main__":

@@ -11,11 +11,12 @@ Lightweight Dockerized server fleet monitoring stack with **MQTT (Eclipse Mosqui
 - **Mosquitto (`eclipse-mosquitto:2`)**: Receives metric snapshots on `inframonitor/nodes/<node>/metrics`.
 - **Ingester (`services/ingester`)**: Subscribes to MQTT and batch-writes `system`, `storage`, and `gpu` measurements to InfluxDB v2.
 - **InfluxDB (`influxdb:2.7`)**: Auto-initialized time-series database with `30d` retention (configurable).
-- **Grafana (`grafana/grafana:11.3.0`)**: Pre-provisioned datasource and 4 dashboards (all defaulting to `now-7d` to `now` with cross-dashboard links):
+- **Grafana (`grafana/grafana:11.3.0`)**: Pre-provisioned datasource and 5 dashboards (all defaulting to `now-7d` to `now` with cross-dashboard links):
   - **InfraMonitor — Fleet Summary** (default home dashboard: fleet stats, node summary table with totals, CPU, GPU, aggregated RAM & Storage)
   - **InfraMonitor — RAM & Memory** (aggregated & per-node RAM vs total capacity, available memory, swap)
   - **InfraMonitor — Storage & Disks** (per-device usage & free space, aggregated storage capacity, device breakdown table)
   - **InfraMonitor — CPU & GPU Compute** (CPU breakdown, load averages, per-GPU utilization, VRAM capacity, temperature & power)
+  - **InfraMonitor — Device Availability** (GitHub-style matrix: one row per device, a fixed number of time-bucket columns (`Columns` variable, default 56) spread evenly across the selected time range; green = device reported in that bucket, red = not seen)
 - **Node Agent (`services/node_agent`)**: Collects host CPU, RAM, Storage, and GPU/VRAM metrics using host `/proc`, `/sys`, `/`, and `nvidia-smi` or AMD DRM sysfs.
 
 ## Quick Start
